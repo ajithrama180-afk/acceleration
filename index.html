@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Acceleration Score Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --surface3: #222636;
+    --border: #2a2f42;
+    --border2: #353a52;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #22d3a0;
+    --red: #f43f5e;
+    --red2: #fb7185;
+    --yellow: #f59e0b;
+    --orange: #f97316;
+    --purple: #a855f7;
+    --cyan: #06b6d4;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at top left, rgba(99,102,241,0.14), transparent 34%),
+      radial-gradient(circle at top right, rgba(34,211,160,0.08), transparent 32%),
+      linear-gradient(180deg, #0d0f14 0%, #0a0c11 100%);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: rgba(13,15,20,0.82);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(22px);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    box-shadow: 0 0 26px rgba(99,102,241,0.45);
+  }
+
+  .header-title {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .badge-count {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .badge-count span {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+
+  .upload-btn,
+  .export-btn {
+    display: inline-block;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 21px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .upload-btn {
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    box-shadow: 0 8px 24px rgba(99,102,241,0.28);
+  }
+
+  .export-btn {
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    box-shadow: 0 8px 24px rgba(34,211,160,0.22);
+    display: none;
+  }
+
+  .upload-btn:hover,
+  .export-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .upload-btn:hover {
+    box-shadow: 0 10px 30px rgba(99,102,241,0.4);
+  }
+
+  .export-btn:hover {
+    box-shadow: 0 10px 30px rgba(34,211,160,0.34);
+  }
+
+  #fileInput {
+    display: none;
+  }
+
+  .upload-zone {
+    margin: 42px auto;
+    max-width: 620px;
+    border: 2px dashed var(--border2);
+    border-radius: 20px;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(19,22,30,0.86);
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(99,102,241,0.16), transparent 66%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .upload-zone:hover:before {
+    opacity: 1;
+  }
+
+  .upload-zone.drag-over {
+    border-color: var(--green);
+    background: rgba(34,211,160,0.06);
+  }
+
+  .upload-zone > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .upload-icon {
+    font-size: 52px;
+    margin-bottom: 16px;
+  }
+
+  .upload-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .upload-sub {
+    font-size: 13px;
+    color: var(--text3);
+    line-height: 1.7;
+  }
+
+  .logic-box {
+    margin-top: 20px;
+    padding-top: 17px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.85;
+  }
+
+  .logic-box strong {
+    color: var(--text2);
+  }
+
+  .main {
+    padding: 0 32px 42px;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    background: rgba(19,22,30,0.88);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: all 0.2s;
+  }
+
+  .stat-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-1px);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 850;
+    line-height: 1;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.accent { color: var(--accent2); }
+  .stat-value.yellow { color: var(--yellow); }
+  .stat-value.orange { color: var(--orange); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: rgba(19,22,30,0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    align-items: center;
+  }
+
+  .legend-title {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-right: 2px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 330px;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+  }
+
+  .search-input {
+    width: 100%;
+    background: rgba(19,22,30,0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px 10px 38px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(19,22,30,0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    color: var(--text3);
+    border: 1px solid transparent;
+    background: transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  .tab:hover {
+    color: var(--text2);
+    background: var(--surface2);
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(99,102,241,0.34);
+  }
+
+  .tab.active[data-filter="st5"] {
+    background: rgba(34,211,160,0.22);
+    color: var(--green);
+    border: 1px solid rgba(34,211,160,0.38);
+  }
+
+  .tab.active[data-filter="mt5"] {
+    background: rgba(99,102,241,0.28);
+    color: var(--accent2);
+    border: 1px solid rgba(99,102,241,0.45);
+  }
+
+  .tab.active[data-filter="lt5"] {
+    background: rgba(245,158,11,0.22);
+    color: var(--yellow);
+    border: 1px solid rgba(245,158,11,0.38);
+  }
+
+  .tab.active[data-filter="15"] {
+    background: rgba(244,63,94,0.22);
+    color: var(--red2);
+    border: 1px solid rgba(244,63,94,0.38);
+  }
+
+  .tab.active[data-filter="9"],
+  .tab.active[data-filter="5"] {
+    background: rgba(168,85,247,0.22);
+    color: #c084fc;
+    border: 1px solid rgba(168,85,247,0.38);
+  }
+
+  .sort-group {
+    display: flex;
+    gap: 5px;
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+
+  .sort-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    color: var(--text3);
+    transition: all 0.2s;
+    border: 1px solid var(--border);
+    background: rgba(19,22,30,0.9);
+  }
+
+  .sort-btn:hover {
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  .sort-btn.active {
+    color: var(--accent2);
+    border-color: var(--accent);
+    background: rgba(99,102,241,0.12);
+  }
+
+  .table-wrap {
+    background: rgba(19,22,30,0.92);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table-header-row,
+  .table-row {
+    display: grid;
+    grid-template-columns: 76px 98px 80px 80px 80px 80px 80px 86px 86px 86px 86px 86px 104px 108px;
+    min-width: 1260px;
+    padding: 0 16px;
+    align-items: center;
+  }
+
+  .table-header-row {
+    background: rgba(26,30,42,0.96);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .th {
+    padding: 13px 8px;
+    font-size: 10.5px;
+    font-weight: 850;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+    position: relative;
+  }
+
+  .table-body {
+    max-height: 66vh;
+    overflow-y: auto;
+    min-width: 1260px;
+  }
+
+  .table-body::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .table-body::-webkit-scrollbar-thumb {
+    background: var(--border2);
+    border-radius: 999px;
+  }
+
+  .table-row {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .table-row:hover {
+    background: rgba(26,30,42,0.82);
+  }
+
+  .td {
+    padding: 11px 8px;
+    font-size: 13px;
+  }
+
+  .td.ticker {
+    font-weight: 850;
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .td.price {
+    color: var(--text2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .perf {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+  }
+
+  .perf.pos { color: var(--green); }
+  .perf.neg { color: var(--red2); }
+  .perf.neu { color: var(--text3); }
+
+  .pace {
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .score-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 25px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 850;
+  }
+
+  .score-5 {
+    background: rgba(34,211,160,0.18);
+    color: var(--green);
+    border: 1px solid rgba(34,211,160,0.32);
+  }
+
+  .score-3 {
+    background: rgba(99,102,241,0.18);
+    color: var(--accent2);
+    border: 1px solid rgba(99,102,241,0.32);
+  }
+
+  .score-1 {
+    background: rgba(245,158,11,0.15);
+    color: var(--yellow);
+    border: 1px solid rgba(245,158,11,0.28);
+  }
+
+  .score-0 {
+    background: rgba(100,116,139,0.1);
+    color: var(--text3);
+    border: 1px solid var(--border);
+  }
+
+  .total-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 27px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 0 9px;
+  }
+
+  .total-15 {
+    background: linear-gradient(135deg, rgba(34,211,160,0.25), rgba(6,182,212,0.18));
+    color: var(--green);
+    border: 1px solid rgba(34,211,160,0.45);
+    box-shadow: 0 0 14px rgba(34,211,160,0.18);
+  }
+
+  .total-high {
+    background: rgba(99,102,241,0.2);
+    color: var(--accent2);
+    border: 1px solid rgba(99,102,241,0.35);
+  }
+
+  .total-mid {
+    background: rgba(245,158,11,0.15);
+    color: var(--yellow);
+    border: 1px solid rgba(245,158,11,0.28);
+  }
+
+  .total-low {
+    background: rgba(100,116,139,0.1);
+    color: var(--text3);
+    border: 1px solid var(--border);
+  }
+
+  .change-pos { color: var(--green); font-size: 11px; }
+  .change-neg { color: var(--red2); font-size: 11px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 82px 32px;
+    color: var(--text3);
+  }
+
+  .empty-state .icon {
+    font-size: 56px;
+    margin-bottom: 16px;
+    opacity: 0.45;
+  }
+
+  .empty-state h3 {
+    font-size: 18px;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 62px;
+    color: var(--text3);
+  }
+
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .tooltip-wrap {
+    position: relative;
+  }
+
+  .tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 11px;
+    color: var(--text2);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 300;
+    line-height: 1.6;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+  }
+
+  .tooltip-wrap:hover .tooltip {
+    opacity: 1;
+  }
+
+  @media(max-width: 900px) {
+    .header {
+      padding: 15px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .header-right {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .main {
+      padding: 0 15px 34px;
+    }
+
+    .sort-group {
+      margin-left: 0;
+    }
+
+    .legend span[style*="margin-left:auto"] {
+      margin-left: 0 !important;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="header-title">Acceleration Score</div>
+      <div class="header-sub">Pace-normalized momentum dashboard · Finviz CSV</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="badge-count" id="headerCount" style="display:none">
+      Showing <span id="showingCount">0</span> of <span id="totalCount">0</span> assets
+    </div>
+
+    <button class="export-btn" id="exportBtn" onclick="exportSymbolsTxt()">
+      Export Symbols .txt
+    </button>
+
+    <label class="upload-btn" for="fileInput">↑ Upload CSV</label>
+    <input type="file" id="fileInput" accept=".csv"/>
+  </div>
+</div>
+
+<div
+  id="uploadZone"
+  class="upload-zone"
+  onclick="document.getElementById('fileInput').click()"
+  ondragover="event.preventDefault();this.classList.add('drag-over')"
+  ondragleave="this.classList.remove('drag-over')"
+  ondrop="handleDrop(event)"
+>
+  <div class="upload-icon">📊</div>
+  <div class="upload-title">Drop your Finviz CSV here</div>
+  <div class="upload-sub">
+    Supports columns:<br/>
+    Performance Week, Month, Quarter, Half Year, Year, 5 Years, 10 Years
+  </div>
+
+  <div class="logic-box">
+    <strong>Corrected stricter scoring logic:</strong><br/>
+    All performance values are converted to weekly pace first.<br/>
+    Missing comparison = false. It is not ignored and cannot inflate a score.<br/><br/>
+    Short-Term: 1W &gt; 1M, 1M &gt; 3M, 3M &gt; 6M<br/>
+    Medium-Term: 1M &gt; 3M, 3M &gt; 6M, 6M &gt; 1Y<br/>
+    Long-Term: 6M &gt; 1Y, 1Y &gt; 5Y, 5Y &gt; 10Y<br/><br/>
+    3 signals = 5 pts · 2 signals = 3 pts · 1 signal = 1 pt · 0 signals = 0 pts
+  </div>
+</div>
+
+<div id="dashboard" class="main" style="display:none">
+
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="legend">
+    <span class="legend-title">Score Key</span>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> 5 pts = 3/3 signals</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> 3 pts = 2/3 signals</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> 1 pt = 1/3 signals</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--text3)"></div> 0 pts = 0/3 signals</div>
+    <span style="margin-left:auto; font-size:11px; color:var(--text3)">
+      Multi-select filters use AND logic · Export uses visible symbols only
+    </span>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.35-4.35"></path>
+      </svg>
+      <input class="search-input" id="searchInput" placeholder="Search ticker…" oninput="applyFilters()"/>
+    </div>
+
+    <div class="tabs" id="filterTabs">
+      <button class="tab active" data-filter="all" onclick="toggleFilter('all',this)">All</button>
+      <button class="tab" data-filter="15" onclick="toggleFilter('15',this)">🔥 Score 15</button>
+      <button class="tab" data-filter="9" onclick="toggleFilter('9',this)">⚡ ≥ 9</button>
+      <button class="tab" data-filter="5" onclick="toggleFilter('5',this)">✦ ≥ 5</button>
+      <button class="tab" data-filter="st5" onclick="toggleFilter('st5',this)">ST = 5</button>
+      <button class="tab" data-filter="mt5" onclick="toggleFilter('mt5',this)">MT = 5</button>
+      <button class="tab" data-filter="lt5" onclick="toggleFilter('lt5',this)">LT = 5</button>
+    </div>
+
+    <div class="sort-group">
+      <button class="sort-btn active" onclick="setSort('total',this)">Total ↓</button>
+      <button class="sort-btn" onclick="setSort('st',this)">ST ↕</button>
+      <button class="sort-btn" onclick="setSort('mt',this)">MT ↕</button>
+      <button class="sort-btn" onclick="setSort('lt',this)">LT ↕</button>
+      <button class="sort-btn" onclick="setSort('ticker',this)">A-Z ↕</button>
+      <button class="sort-btn" onclick="setSort('price',this)">Price ↕</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <div class="table-header-row">
+        <div class="th">Ticker</div>
+        <div class="th">Price</div>
+        <div class="th tooltip-wrap">1W<div class="tooltip">Raw 1-week performance</div></div>
+        <div class="th tooltip-wrap">1M<div class="tooltip">Raw 1-month performance</div></div>
+        <div class="th tooltip-wrap">3M<div class="tooltip">Raw quarter performance</div></div>
+        <div class="th tooltip-wrap">6M<div class="tooltip">Raw half-year performance</div></div>
+        <div class="th tooltip-wrap">1Y<div class="tooltip">Raw 1-year performance</div></div>
+        <div class="th tooltip-wrap">1M Pace<div class="tooltip">1M performance divided by 4.33</div></div>
+        <div class="th tooltip-wrap">3M Pace<div class="tooltip">3M performance divided by 13</div></div>
+        <div class="th tooltip-wrap" style="color:var(--green)">ST<div class="tooltip">1W&gt;1M, 1M&gt;3M, 3M&gt;6M</div></div>
+        <div class="th tooltip-wrap" style="color:var(--accent2)">MT<div class="tooltip">1M&gt;3M, 3M&gt;6M, 6M&gt;1Y</div></div>
+        <div class="th tooltip-wrap" style="color:var(--yellow)">LT<div class="tooltip">6M&gt;1Y, 1Y&gt;5Y, 5Y&gt;10Y</div></div>
+        <div class="th tooltip-wrap" style="color:var(--orange)">Total<div class="tooltip">ST + MT + LT, max 15</div></div>
+        <div class="th">Change</div>
+      </div>
+
+      <div class="table-body" id="tableBody">
+        <div class="empty-state">
+          <div class="icon">📂</div>
+          <h3>No data loaded</h3>
+          <p>Upload a Finviz CSV to get started.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:10px; font-size:11px; color:var(--text3); text-align:right" id="tableFooter"></div>
+</div>
+
+<script>
+  let allData = [];
+  let filteredData = [];
+  let activeFilters = new Set(["all"]);
+  let currentSort = "total";
+  let sortDir = -1;
+
+  const DIV = {
+    w: 1,
+    m: 4.33,
+    q: 13,
+    h: 26,
+    y: 52,
+    y3: 156,
+    y5: 260,
+    y10: 520
+  };
+
+  function parseP(value) {
+    if (value === null || value === undefined) return null;
+    const str = String(value).trim();
+    if (str === "" || str.toUpperCase() === "N/A" || str === "-") return null;
+    const parsed = parseFloat(str.replace(/,/g, "").replace("%", ""));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function parseN(value) {
+    if (value === null || value === undefined) return 0;
+    const parsed = parseFloat(String(value).replace(/,/g, ""));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function weeklyPace(value, divisor) {
+    if (!Number.isFinite(value)) return null;
+    return value / divisor;
+  }
+
+  function validGreater(a, b) {
+    return Number.isFinite(a) && Number.isFinite(b) && a > b;
+  }
+
+  function scoreFromCount(count) {
+    if (count === 3) return 5;
+    if (count === 2) return 3;
+    if (count === 1) return 1;
+    return 0;
+  }
+
+  function calcScores(row) {
+    const wRaw   = parseP(row["Performance (Week)"]);
+    const mRaw   = parseP(row["Performance (Month)"]);
+    const qRaw   = parseP(row["Performance (Quarter)"]);
+    const hRaw   = parseP(row["Performance (Half Year)"]);
+    const yRaw   = parseP(row["Performance (Year)"]);
+    const y5Raw  = parseP(row["Performance (5 Years)"]);
+    const y10Raw = parseP(row["Performance (10 Years)"]);
+
+    const w   = weeklyPace(wRaw, DIV.w);
+    const m   = weeklyPace(mRaw, DIV.m);
+    const q   = weeklyPace(qRaw, DIV.q);
+    const h   = weeklyPace(hRaw, DIV.h);
+    const y   = weeklyPace(yRaw, DIV.y);
+    const y5  = weeklyPace(y5Raw, DIV.y5);
+    const y10 = weeklyPace(y10Raw, DIV.y10);
+
+    const stCount = [
+      validGreater(w, m),
+      validGreater(m, q),
+      validGreater(q, h)
+    ].filter(Boolean).length;
+
+    const mtCount = [
+      validGreater(m, q),
+      validGreater(q, h),
+      validGreater(h, y)
+    ].filter(Boolean).length;
+
+    const ltCount = [
+      validGreater(h, y),
+      validGreater(y, y5),
+      validGreater(y5, y10)
+    ].filter(Boolean).length;
+
+    const stScore = scoreFromCount(stCount);
+    const mtScore = scoreFromCount(mtCount);
+    const ltScore = scoreFromCount(ltCount);
+
+    return {
+      stScore,
+      mtScore,
+      ltScore,
+      total: stScore + mtScore + ltScore,
+      stCount,
+      mtCount,
+      ltCount,
+      pace: { w, m, q, h, y, y5, y10 }
+    };
+  }
+
+  function processData(rows) {
+    return rows
+      .filter(row => row["Ticker"] && String(row["Ticker"]).trim() !== "")
+      .map(row => {
+        const scores = calcScores(row);
+
+        return {
+          ticker: String(row["Ticker"]).trim(),
+          price: parseN(row["Price"]),
+          change: parseP(row["Change"]),
+
+          wRaw: parseP(row["Performance (Week)"]),
+          mRaw: parseP(row["Performance (Month)"]),
+          qRaw: parseP(row["Performance (Quarter)"]),
+          hRaw: parseP(row["Performance (Half Year)"]),
+          yRaw: parseP(row["Performance (Year)"]),
+          y5Raw: parseP(row["Performance (5 Years)"]),
+          y10Raw: parseP(row["Performance (10 Years)"]),
+
+          volume: parseN(row["Volume"]),
+          avgVolume: parseN(row["Average Volume"]),
+          relVolume: parseN(row["Relative Volume"]),
+          volMonth: parseP(row["Volatility (Month)"]),
+
+          ...scores
+        };
+      })
+      .filter(row => row.total > 0);
+  }
+
+  function fmtP(value) {
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+      return '<span style="color:var(--text3)">—</span>';
+    }
+
+    const cls = value > 0 ? "pos" : value < 0 ? "neg" : "neu";
+    const sign = value > 0 ? "+" : "";
+    return `<span class="perf ${cls}">${sign}${value.toFixed(2)}%</span>`;
+  }
+
+  function fmtPace(value) {
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+      return '<span style="color:var(--text3)">—</span>';
+    }
+
+    const cls = value > 0 ? "pos" : value < 0 ? "neg" : "neu";
+    const sign = value > 0 ? "+" : "";
+    return `<span class="pace perf ${cls}">${sign}${value.toFixed(2)}%</span>`;
+  }
+
+  function scoreBadge(score) {
+    const cls =
+      score === 5 ? "score-5" :
+      score === 3 ? "score-3" :
+      score === 1 ? "score-1" :
+      "score-0";
+
+    return `<span class="score-badge ${cls}">${score}</span>`;
+  }
+
+  function totalPill(total) {
+    const cls =
+      total === 15 ? "total-15" :
+      total >= 9 ? "total-high" :
+      total >= 5 ? "total-mid" :
+      "total-low";
+
+    return `<span class="total-pill ${cls}">${total}</span>`;
+  }
+
+  function renderTable() {
+    const body = document.getElementById("tableBody");
+
+    if (!filteredData.length) {
+      body.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <h3>No results</h3>
+          <p>Try adjusting your search or filters.</p>
+        </div>
+      `;
+
+      document.getElementById("tableFooter").textContent = "";
+      document.getElementById("showingCount").textContent = 0;
+      return;
+    }
+
+    let html = "";
+
+    filteredData.forEach(row => {
+      const changeCls = row.change > 0 ? "change-pos" : row.change < 0 ? "change-neg" : "";
+      const changeText = row.change !== null && Number.isFinite(row.change)
+        ? `<span class="${changeCls}">${row.change > 0 ? "+" : ""}${row.change.toFixed(2)}%</span>`
+        : "—";
+
+      html += `
+        <div class="table-row">
+          <div class="td ticker">${row.ticker}</div>
+          <div class="td price">$${row.price.toFixed(2)}</div>
+          <div class="td">${fmtP(row.wRaw)}</div>
+          <div class="td">${fmtP(row.mRaw)}</div>
+          <div class="td">${fmtP(row.qRaw)}</div>
+          <div class="td">${fmtP(row.hRaw)}</div>
+          <div class="td">${fmtP(row.yRaw)}</div>
+          <div class="td">${fmtPace(row.pace.m)}</div>
+          <div class="td">${fmtPace(row.pace.q)}</div>
+          <div class="td">${scoreBadge(row.stScore)}</div>
+          <div class="td">${scoreBadge(row.mtScore)}</div>
+          <div class="td">${scoreBadge(row.ltScore)}</div>
+          <div class="td">${totalPill(row.total)}</div>
+          <div class="td">${changeText}</div>
+        </div>
+      `;
+    });
+
+    body.innerHTML = html;
+
+    document.getElementById("tableFooter").textContent =
+      `Showing ${filteredData.length} assets with total score > 0`;
+
+    document.getElementById("showingCount").textContent = filteredData.length;
+  }
+
+  function renderStats() {
+    const total = allData.length;
+    const perfect = allData.filter(row => row.total === 15).length;
+    const high = allData.filter(row => row.total >= 9).length;
+    const fivePlus = allData.filter(row => row.total >= 5).length;
+    const avgTotal = total ? (allData.reduce((sum, row) => sum + row.total, 0) / total).toFixed(1) : "0.0";
+    const st5 = allData.filter(row => row.stScore === 5).length;
+    const mt5 = allData.filter(row => row.mtScore === 5).length;
+    const lt5 = allData.filter(row => row.ltScore === 5).length;
+
+    document.getElementById("statsRow").innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Total Assets</div>
+        <div class="stat-value accent">${total}</div>
+        <div class="stat-sub">After hiding zero scores</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">🔥 Perfect 15</div>
+        <div class="stat-value green">${perfect}</div>
+        <div class="stat-sub">ST + MT + LT maxed</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">⚡ Score ≥ 9</div>
+        <div class="stat-value accent">${high}</div>
+        <div class="stat-sub">Strong acceleration</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">✦ Score ≥ 5</div>
+        <div class="stat-value yellow">${fivePlus}</div>
+        <div class="stat-sub">Positive momentum setup</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Average Score</div>
+        <div class="stat-value orange">${avgTotal}</div>
+        <div class="stat-sub">Out of 15</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">ST Score 5</div>
+        <div class="stat-value green">${st5}</div>
+        <div class="stat-sub">Short-term perfect</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">MT Score 5</div>
+        <div class="stat-value accent">${mt5}</div>
+        <div class="stat-sub">Medium-term perfect</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">LT Score 5</div>
+        <div class="stat-value yellow">${lt5}</div>
+        <div class="stat-sub">Long-term perfect</div>
+      </div>
+    `;
+
+    document.getElementById("totalCount").textContent = total;
+    document.getElementById("headerCount").style.display = "block";
+    document.getElementById("exportBtn").style.display = "inline-block";
+  }
+
+  function applyFilters() {
+    const query = document.getElementById("searchInput").value.toLowerCase().trim();
+    let data = [...allData];
+
+    if (!activeFilters.has("all")) {
+      if (activeFilters.has("15")) {
+        data = data.filter(row => row.total === 15);
+      }
+
+      if (activeFilters.has("9")) {
+        data = data.filter(row => row.total >= 9);
+      }
+
+      if (activeFilters.has("5")) {
+        data = data.filter(row => row.total >= 5);
+      }
+
+      if (activeFilters.has("st5")) {
+        data = data.filter(row => row.stScore === 5);
+      }
+
+      if (activeFilters.has("mt5")) {
+        data = data.filter(row => row.mtScore === 5);
+      }
+
+      if (activeFilters.has("lt5")) {
+        data = data.filter(row => row.ltScore === 5);
+      }
+    }
+
+    if (query) {
+      data = data.filter(row => row.ticker.toLowerCase().includes(query));
+    }
+
+    data.sort((a, b) => {
+      if (currentSort === "ticker") {
+        return sortDir * a.ticker.localeCompare(b.ticker);
+      }
+
+      let av;
+      let bv;
+
+      if (currentSort === "total") {
+        av = a.total;
+        bv = b.total;
+      } else if (currentSort === "st") {
+        av = a.stScore;
+        bv = b.stScore;
+      } else if (currentSort === "mt") {
+        av = a.mtScore;
+        bv = b.mtScore;
+      } else if (currentSort === "lt") {
+        av = a.ltScore;
+        bv = b.ltScore;
+      } else if (currentSort === "price") {
+        av = a.price;
+        bv = b.price;
+      } else {
+        av = a.total;
+        bv = b.total;
+      }
+
+      return sortDir * (bv - av);
+    });
+
+    filteredData = data;
+    renderTable();
+  }
+
+  function toggleFilter(filter, element) {
+    const allButton = document.querySelector('.tab[data-filter="all"]');
+
+    if (filter === "all") {
+      activeFilters.clear();
+      activeFilters.add("all");
+
+      document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+      element.classList.add("active");
+
+      applyFilters();
+      return;
+    }
+
+    activeFilters.delete("all");
+    if (allButton) allButton.classList.remove("active");
+
+    if (activeFilters.has(filter)) {
+      activeFilters.delete(filter);
+      element.classList.remove("active");
+    } else {
+      activeFilters.add(filter);
+      element.classList.add("active");
+    }
+
+    if (activeFilters.size === 0) {
+      activeFilters.add("all");
+      if (allButton) allButton.classList.add("active");
+    }
+
+    applyFilters();
+  }
+
+  function setSort(key, element) {
+    if (currentSort === key) {
+      sortDir *= -1;
+    } else {
+      currentSort = key;
+      sortDir = -1;
+    }
+
+    document.querySelectorAll(".sort-btn").forEach(button => {
+      button.classList.remove("active");
+      const raw = button.textContent.replace("↓", "").replace("↑", "").replace("↕", "").trim();
+      button.textContent = `${raw} ↕`;
+    });
+
+    element.classList.add("active");
+
+    const labelMap = {
+      total: "Total",
+      st: "ST",
+      mt: "MT",
+      lt: "LT",
+      ticker: "A-Z",
+      price: "Price"
+    };
+
+    element.textContent = `${labelMap[key]} ${sortDir === -1 ? "↓" : "↑"}`;
+
+    applyFilters();
+  }
+
+  function exportSymbolsTxt() {
+    if (!filteredData.length) {
+      alert("No symbols to export.");
+      return;
+    }
+
+    const symbols = filteredData
+      .map(row => row.ticker)
+      .filter(Boolean)
+      .join("\n");
+
+    const blob = new Blob([symbols], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+
+    const filename = `acceleration_symbols_${yyyy}-${mm}-${dd}.txt`;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+
+    document.body.appendChild(link);
+    link.click();
+
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+
+    document.getElementById("uploadZone").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("tableBody").innerHTML =
+      '<div class="loading"><div class="spinner"></div>Processing CSV…</div>';
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        if (!results.data || !results.data.length) {
+          document.getElementById("tableBody").innerHTML = `
+            <div class="empty-state">
+              <div class="icon">⚠️</div>
+              <h3>Parse Error</h3>
+              <p>Could not read CSV. Please check the format.</p>
+            </div>
+          `;
+          return;
+        }
+
+        activeFilters = new Set(["all"]);
+        document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+        const allButton = document.querySelector('.tab[data-filter="all"]');
+        if (allButton) allButton.classList.add("active");
+
+        allData = processData(results.data);
+        allData.sort((a, b) => b.total - a.total);
+        filteredData = [...allData];
+
+        renderStats();
+        renderTable();
+      },
+      error: function(error) {
+        document.getElementById("tableBody").innerHTML = `
+          <div class="empty-state">
+            <div class="icon">❌</div>
+            <h3>Error</h3>
+            <p>${error.message}</p>
+          </div>
+        `;
+      }
+    });
+  }
+
+  document.getElementById("fileInput").addEventListener("change", function(event) {
+    if (event.target.files[0]) {
+      handleFile(event.target.files[0]);
+    }
+  });
+
+  function handleDrop(event) {
+    event.preventDefault();
+
+    document.getElementById("uploadZone").classList.remove("drag-over");
+
+    const file = event.dataTransfer.files[0];
+
+    if (file && file.name.toLowerCase().endsWith(".csv")) {
+      handleFile(file);
+    } else {
+      alert("Please upload a CSV file.");
+    }
+  }
+</script>
+</body>
+</html>
